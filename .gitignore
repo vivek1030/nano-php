@@ -7,6 +7,11 @@ composer.lock
 .env.*
 !.env.example
 
+# SQLite databases
+database/*.sqlite
+database/*.sqlite3
+database/*.db
+
 # Logs & temporary files
 *.log
 *.tmp

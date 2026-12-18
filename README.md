@@ -1,6 +1,6 @@
 # PHP Micro Framework
 
-A lightweight, zero-dependency PHP 8.2+ web framework focused on **Routes**, **Controllers**, **Views**, **Request Validation**, and **REST APIs** (no database layer). Routing uses Spring Boot–style PHP 8 attributes (`#[Controller]`, `#[RestController]`, `#[GetMapping]`, etc.), and the view engine supports master layouts, partials, sections, stacks, and form error/old-input helpers.
+A lightweight, zero-dependency PHP 8.2+ web framework focused on **Routes**, **Controllers**, **Views**, **Request Validation**, **REST APIs**, and a **Spring Boot JPA–style Multi-Database Entity & Repository layer** with **Laravel-style fluent queries** and **custom SQL support**. Routing uses Spring Boot–style PHP 8 attributes (`#[Controller]`, `#[RestController]`, `#[GetMapping]`, etc.), and the view engine supports master layouts, partials, sections, stacks, and form error/old-input helpers.
 
 ## Requirements
 
@@ -15,7 +15,8 @@ A lightweight, zero-dependency PHP 8.2+ web framework focused on **Routes**, **C
 │   │   ├── Api/
 │   │   │   └── ItemController.php
 │   │   ├── ContactController.php
-│   │   └── HomeController.php
+│   │   ├── HomeController.php
+│   │   └── TodoController.php
 │   ├── Core/
 │   │   ├── Attributes/
 │   │   │   ├── Controller.php
@@ -27,6 +28,44 @@ A lightweight, zero-dependency PHP 8.2+ web framework focused on **Routes**, **C
 │   │   │   ├── PutMapping.php
 │   │   │   ├── RequestMapping.php
 │   │   │   └── RestController.php
+│   │   ├── Config/
+│   │   │   └── Env.php
+│   │   ├── Database/
+│   │   │   ├── Attributes/
+│   │   │   │   ├── Column.php
+│   │   │   │   ├── CreatedAt.php
+│   │   │   │   ├── Entity.php
+│   │   │   │   ├── GeneratedValue.php
+│   │   │   │   ├── Id.php
+│   │   │   │   ├── Query.php
+│   │   │   │   ├── Table.php
+│   │   │   │   ├── Transient.php
+│   │   │   │   └── UpdatedAt.php
+│   │   │   ├── Dialects/
+│   │   │   │   ├── AbstractDialect.php
+│   │   │   │   ├── DialectInterface.php
+│   │   │   │   ├── MySqlDialect.php
+│   │   │   │   ├── OracleDialect.php
+│   │   │   │   ├── PostgresDialect.php
+│   │   │   │   ├── SqliteDialect.php
+│   │   │   │   └── SqlServerDialect.php
+│   │   │   ├── Jpa/
+│   │   │   │   ├── ColumnMetadata.php
+│   │   │   │   ├── EntityManager.php
+│   │   │   │   ├── EntityMapper.php
+│   │   │   │   ├── EntityMetadata.php
+│   │   │   │   ├── GenerationType.php
+│   │   │   │   └── MetadataFactory.php
+│   │   │   ├── Connection.php
+│   │   │   ├── ConnectionManager.php
+│   │   │   ├── DB.php
+│   │   │   ├── Paginator.php
+│   │   │   ├── QueryBuilder.php
+│   │   │   ├── RawExpression.php
+│   │   │   └── Repository.php
+│   │   ├── Security/
+│   │   │   ├── Csrf.php
+│   │   │   └── CsrfException.php
 │   │   ├── Validation/
 │   │   │   ├── ValidationException.php
 │   │   │   └── Validator.php
@@ -37,6 +76,10 @@ A lightweight, zero-dependency PHP 8.2+ web framework focused on **Routes**, **C
 │   │   ├── Response.php
 │   │   ├── Router.php
 │   │   └── View.php
+│   ├── Entities/
+│   │   └── Todo.php
+│   ├── Repositories/
+│   │   └── TodoRepository.php
 │   └── Views/
 │       ├── errors/
 │       │   └── 404.php
@@ -48,19 +91,29 @@ A lightweight, zero-dependency PHP 8.2+ web framework focused on **Routes**, **C
 │       │   ├── contact.php
 │       │   ├── hello.php
 │       │   ├── home.php
-│       │   └── minimal.php
+│       │   ├── minimal.php
+│       │   └── todos.php
 │       └── partials/
 │           ├── footer.php
 │           └── header.php
+├── bin/
+│   └── migrate.php
+├── config/
+│   └── database.php
+├── database/
+│   └── .gitkeep
 ├── public/
 │   ├── assets/
 │   │   └── css/
 │   │       └── style.css
 │   ├── .htaccess
 │   └── index.php
+├── tests/
+│   ├── core_framework_test.php
+│   └── database_jpa_test.php
+├── .env.example
 ├── .gitignore
-├── README.md
-└── readme.txt
+└── README.md
 ```
 
 ## Running Locally
@@ -235,3 +288,153 @@ Mark API controllers with `#[RestController]` to return JSON automatically from 
 - `PUT /api/items/{id}`
 - `PATCH /api/items/{id}`
 - `DELETE /api/items/{id}`
+
+## Todo List CRUD Demo (`/todos`)
+
+Visit `http://localhost:8000/todos` to test full SQLite-backed CRUD in the browser (`TodoController`, `App\Entities\Todo`, `TodoRepository`, and `app/Views/pages/todos.php`):
+
+- Create, edit, complete/reopen, search, filter by status/priority, and delete todos
+- Uses JPA attributes, Laravel-style `QueryBuilder` filtering, and a custom `#[Query]` summary query
+
+## Database & Spring Boot JPA Entities (Multi-DB + Laravel Query Builder)
+
+### Environment & Configuration (`.env` + `config/database.php`)
+
+By default, `.env` configures **SQLite** and automatically creates `database/database.sqlite`:
+
+```dotenv
+DB_CONNECTION=sqlite
+DB_DATABASE=database/database.sqlite
+DB_FOREIGN_KEYS=true
+DB_AUTO_CREATE_SQLITE=true
+```
+
+Supported drivers out of the box: `sqlite` (default), `mysql`, `pgsql`, `sqlsrv`, and `oci` (Oracle). All drivers share the same `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_CHARSET`, and `DB_SCHEMA` environment keys — just switch `DB_CONNECTION` (e.g. `mysql`, `pgsql`, `sqlsrv`, `oci`). You can also configure a secondary named connection (`DB_SECONDARY_CONNECTION=...`) or add any number of named connections in `config/database.php`.
+
+### Defining a JPA Entity
+
+```php
+<?php
+
+namespace App\Entities;
+
+use App\Core\Database\Attributes\{Column, CreatedAt, Entity, GeneratedValue, Id, Table, UpdatedAt};
+use App\Core\Database\Jpa\GenerationType;
+
+#[Entity]
+#[Table(name: 'todos', connection: 'default')] // or bind to 'mysql', 'pgsql', 'oci', 'secondary', etc.
+final class Todo
+{
+    #[Id]
+    #[GeneratedValue(GenerationType::AUTO)] // AUTO | IDENTITY | UUID | NONE
+    public ?int $id = null;
+
+    #[Column(length: 140, nullable: false)]
+    public string $title;
+
+    #[Column(type: 'boolean', nullable: false)]
+    public bool $completed = false;
+
+    #[Column(length: 20, nullable: false)]
+    public string $priority = 'medium';
+
+    #[CreatedAt]
+    public ?\DateTimeImmutable $createdAt = null;
+
+    #[UpdatedAt]
+    public ?\DateTimeImmutable $updatedAt = null;
+}
+```
+
+### Repositories: JPA CRUD + Laravel Query Methods + Custom SQL
+
+```php
+<?php
+
+namespace App\Repositories;
+
+use App\Core\Database\Attributes\Query;
+use App\Core\Database\Repository;
+use App\Entities\Todo;
+
+final class TodoRepository extends Repository
+{
+    protected static string $entity = Todo::class;
+
+    #[Query(
+        'SELECT COUNT(*) AS total, COALESCE(SUM(CASE WHEN completed = 1 THEN 1 ELSE 0 END), 0) AS completed FROM todos',
+        hydrate: false
+    )]
+    public function summarizeCounts(): array
+    {
+        return $this->executeAttributeQuery(__FUNCTION__);
+    }
+}
+```
+
+Inject `TodoRepository` directly into any controller method:
+
+```php
+// 1. JPA CRUD & Spring Data derived queries
+$todos->createTable();
+$todos->save($todo);
+$todo = $todos->findById(1);
+$highPriority = $todos->findByPriorityAndCompletedOrderByIdDesc('high', false);
+
+// 2. Laravel-style fluent query builder
+$page = $todos->where('completed', false)
+    ->whereIn('priority', ['high', 'medium'])
+    ->orderByDesc('id')
+    ->paginate(15, 1);
+
+// 3. Custom SQL & multi-database switching
+$rows = $todos->rawSelect('SELECT priority, COUNT(*) AS total FROM todos GROUP BY priority');
+$secondaryTodos = $todos->onConnection('secondary')->where('completed', false)->get();
+```
+
+### Using a Secondary Database
+
+1. **Configure it in `.env`** (or add any named connection in `config/database.php`):
+
+```dotenv
+# Primary DB (default)
+DB_CONNECTION=sqlite
+DB_DATABASE=database/database.sqlite
+
+# Secondary DB ("secondary")
+DB_SECONDARY_CONNECTION=mysql   # sqlite | mysql | pgsql | sqlsrv | oci
+DB_SECONDARY_HOST=127.0.0.1
+DB_SECONDARY_PORT=3306
+DB_SECONDARY_DATABASE=analytics
+DB_SECONDARY_USERNAME=root
+DB_SECONDARY_PASSWORD=
+```
+
+2. **Use the secondary DB in any of 3 ways**:
+
+```php
+// Option A: Bind an Entity permanently to 'secondary'
+#[Entity]
+#[Table(name: 'audit_logs', connection: 'secondary')]
+final class AuditLog { /* ... */ }
+
+// Option B: Switch any Repository at runtime via onConnection('secondary')
+$todos->onConnection('secondary')->createTable();
+$todos->onConnection('secondary')->save($todo);
+$items = $todos->onConnection('secondary')->where('completed', false)->get();
+
+// Option C: Query the secondary DB directly via DB facade
+$rows = DB::connection('secondary')->select('SELECT * FROM audit_logs');
+$rows = DB::table('audit_logs', 'secondary')->where('level', 'error')->get();
+```
+
+### Running Schema Sync & Tests
+
+```powershell
+# Sync all #[Entity] classes in app/Entities/ to their configured databases
+php bin/migrate.php
+
+# Run test suites
+php tests/core_framework_test.php
+php tests/database_jpa_test.php
+```

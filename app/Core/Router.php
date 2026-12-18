@@ -8,6 +8,11 @@ use App\Core\Attributes\Controller as ControllerAttribute;
 use App\Core\Attributes\Layout as LayoutAttribute;
 use App\Core\Attributes\RequestMapping;
 use App\Core\Attributes\RestController as RestControllerAttribute;
+use App\Core\Database\Connection;
+use App\Core\Database\ConnectionManager;
+use App\Core\Database\Jpa\EntityManager;
+use App\Core\Database\Repository;
+use App\Core\Security\CsrfException;
 use App\Core\Validation\ValidationException;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
@@ -35,7 +40,9 @@ final class Router
     private array $routes = [];
 
     public function __construct(
-        private readonly View $view
+        private readonly View $view,
+        private readonly ?ConnectionManager $database = null,
+        private readonly ?EntityManager $entityManager = null,
     ) {
     }
 
@@ -208,6 +215,23 @@ final class Router
                     ]),
                     422
                 );
+            } catch (CsrfException $e) {
+                if ($route['isRest'] || $request->expectsJson()) {
+                    return Response::json([
+                        'error' => 'Page Expired',
+                        'message' => $e->getMessage(),
+                    ], 419);
+                }
+
+                return Response::html(
+                    $this->view->render('errors/404', [
+                        'title' => '419 Page Expired',
+                        'currentPath' => $path,
+                        'statusCode' => 419,
+                        'message' => $e->getMessage(),
+                    ]),
+                    419
+                );
             }
         }
 
@@ -282,13 +306,30 @@ final class Router
 
         foreach ($refMethod->getParameters() as $param) {
             $type = $param->getType();
-            if ($type instanceof ReflectionNamedType) {
-                if ($type->getName() === Request::class) {
+            if ($type instanceof ReflectionNamedType && !$type->isBuiltin()) {
+                $typeName = $type->getName();
+                if ($typeName === Request::class) {
                     $args[] = $request;
                     continue;
                 }
-                if ($type->getName() === self::class) {
+                if ($typeName === self::class) {
                     $args[] = $this;
+                    continue;
+                }
+                if ($typeName === ConnectionManager::class && $this->database !== null) {
+                    $args[] = $this->database;
+                    continue;
+                }
+                if ($typeName === Connection::class && $this->database !== null) {
+                    $args[] = $this->database->connection();
+                    continue;
+                }
+                if ($typeName === EntityManager::class && $this->entityManager !== null) {
+                    $args[] = $this->entityManager;
+                    continue;
+                }
+                if (is_subclass_of($typeName, Repository::class) && $this->entityManager !== null) {
+                    $args[] = $this->entityManager->getRepository($typeName);
                     continue;
                 }
             }

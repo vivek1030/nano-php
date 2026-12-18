@@ -28,6 +28,8 @@ final class ContactController extends Controller
     #[PostMapping('')]
     public function submitForm(Request $request): Response
     {
+        $this->verifyCsrf($request);
+
         try {
             $validated = $this->validate($request, [
                 'name' => 'required|string|min:2|max:80',

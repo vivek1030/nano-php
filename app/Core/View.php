@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Core\Security\Csrf;
 use InvalidArgumentException;
 use LogicException;
 use RuntimeException;
@@ -382,6 +383,16 @@ final class View
         }
 
         return $default;
+    }
+
+    public function csrfToken(): string
+    {
+        return Csrf::token();
+    }
+
+    public function csrfField(): string
+    {
+        return '<input type="hidden" name="_token" value="' . $this->e(Csrf::token()) . '">';
     }
 
     private function assertBuffersClosed(): void

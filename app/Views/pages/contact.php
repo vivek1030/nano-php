@@ -22,6 +22,7 @@ declare(strict_types=1);
     <?php endif; ?>
 
     <form method="post" action="/contact" class="contact-form" novalidate>
+        <?= $view->csrfField() ?>
         <label>
             Name
             <input

@@ -7,6 +7,7 @@ $activePath = $currentPath ?? '/';
 $brandName = $appName ?? 'PHP Micro';
 $navItems = [
     '/' => 'Home',
+    '/todos' => 'Todos',
     '/about' => 'About',
     '/hello/Developer' => 'Dynamic Route',
     '/minimal' => 'Minimal Layout',

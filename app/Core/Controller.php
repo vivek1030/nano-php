@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Core;
 
+use App\Core\Security\Csrf;
+
 /**
  * Base controller providing view, JSON, and redirect helpers.
  */
@@ -63,6 +65,11 @@ abstract class Controller
     protected function validate(Request $request, array $rules, array $messages = []): array
     {
         return $request->validate($rules, $messages);
+    }
+
+    protected function verifyCsrf(Request $request): void
+    {
+        Csrf::verify($request);
     }
 
     protected function redirect(string $url, int $status = 302): Response

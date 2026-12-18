@@ -36,7 +36,7 @@ final class HomeController extends Controller
                 'Spring Boot style attributes: #[Controller], #[RequestMapping], #[GetMapping], #[PostMapping]',
                 'Automatic path variable binding (e.g., /hello/{name})',
                 'View engine with master layouts, partials, sections, stacks, shared data, and safe HTML helpers',
-                'No database layer included by design',
+                'Spring Boot JPA-style entities & repositories with Laravel-style queries, custom SQL, and multi-database support (SQLite default)',
             ],
         ]);
     }
